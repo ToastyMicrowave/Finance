@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Quoted
+{% endblock %}
+
+{% block main %}
+        <h1>Price for {{ lookup_data.symbol }}:</h1>
+        <h3>{{ lookup_data.price | usd}}</h3>
+{% endblock %}

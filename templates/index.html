@@ -1,0 +1,75 @@
+{% extends "layout.html" %}
+
+{% block title %}
+Index
+{% endblock %}
+
+{% block main %}
+<h1>Current Cash Balance:</h1>
+<h3>{{user_cash | usd}}</h3>
+<h1>Portfolio Total:</h1>
+<h3>{{total | usd}}</h3>
+<table class="table table-striped table-hover table-bordered">
+    <thead class="table-dark">
+        <tr>
+            <th>Stock</th>
+            <th>Amount of Shares Owned</th>
+            <th>Current Price</th>
+            <th>Total Holding Value</th>
+            <th>Options</th>
+        </tr>
+    </thead>
+    <tbody class="table-group-divider">
+        {% for stock in stocks %}
+        <tr>
+            <td>{{ stock.symbol }}</td>
+            <td>{{ stock.amount }}</td>
+            <td>{{ stock.price | usd}}</td>
+            <td>{{ stock.total_value | usd}}</td>
+            <td>
+                <form class="buy-sell" method="post" action="/buy">
+                    <div class="container justify-content-center">
+                        <input class="amount" name="shares" autocomplete="off" type="text" inputmode="numeric" pattern="^-?0*[1-9]\d*$" value="0" title="Please enter an integer excluding 0." style="width: 3em">
+                        <button type="button" class="btn btn-sm btn-outline-dark btn-danger option-btn">-</button>
+                        <button type="button" class="btn btn-sm btn-outline-dark btn-success option-btn">+</button>
+                    </div>
+                    <input name="symbol" hidden="yes" value="{{ stock.symbol }}">
+                    <button type="submit" class="btn btn-sm submit-btn" hidden>✔</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<script type="text/javascript">
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll(".buy-sell").forEach((form) => {
+            form.addEventListener("submit", (event) => {
+                if (form.querySelector("input.amount").value < 0) {
+                    event.preventDefault();
+                    const cloned = form.cloneNode(true)
+                    cloned.setAttribute("hidden", "on")
+                    document.body.append(cloned)
+                    cloned.action = "/sell";
+                    cloned.querySelector("input.amount").value *= -1;
+                    cloned.submit()
+                }
+            });
+        });
+        document.querySelectorAll(".option-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const associatedInput = btn.parentNode.querySelector("input.amount");
+                let curValue = associatedInput.value;
+                btn.parentNode.parentNode.querySelector(".submit-btn").removeAttribute("hidden");
+                if (btn.innerHTML === '-') {
+                    associatedInput.value = Number(curValue) - (curValue !== '1' ? 1 : 2);
+                }
+                else if (btn.innerHTML === '+') {
+                    associatedInput.value = Number(curValue) + (curValue !== '-1' ? 1 : 2);
+                }
+            })
+        });
+    })
+</script>
+{% endblock %}
+
