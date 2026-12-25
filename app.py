@@ -50,7 +50,10 @@ def index():
             id,
             symbol,
         )[0]["amount"]
-        stock["price"] = lookup(symbol)["price"]
+        symbol_data = lookup(symbol)
+        if not symbol_data:
+            return apology("Could not get current prices, try again later", 503)
+        stock["price"] = symbol_data["price"]
         stock["total_value"] = stock["price"] * stock["amount"]
         total += stock["total_value"]
     return render_template(
@@ -265,14 +268,18 @@ def sell():
         if shares < 1:
             return apology("Number of shares to sell must be greater than 0")
 
-        total_sell_value = lookup(symbol)["price"] * shares
+        symbol_data = lookup(symbol)
+        if not symbol_data:
+            return apology("Could not get current price, try again later", 503)
+
+        total_sell_value = symbol_data["price"] * shares
         time_now = datetime.now().isoformat()
         db.execute(
             "INSERT INTO shares VALUES(?)",
             [
                 session["user_id"],
                 symbol,
-                lookup(symbol)["price"],
+                symbol_data["price"],
                 time_now,
                 -shares,
                 -total_sell_value,
