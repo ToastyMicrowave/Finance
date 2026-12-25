@@ -41,24 +41,18 @@ def index():
         "SELECT symbol FROM shares WHERE user_id = ? GROUP BY symbol HAVING SUM(amount) > 0",
         id,
     )
+    user_cash = db.execute("SELECT cash FROM users WHERE id = ?", id)[0]["cash"]
+    total = user_cash
     for stock in stocks:
         symbol = stock["symbol"]
-        stock["total_value"] = db.execute(
-            "SELECT SUM(total_value) AS total_value FROM shares WHERE user_id = ? AND symbol = ?",
-            id,
-            symbol,
-        )[0]["total_value"]
         stock["amount"] = db.execute(
             "SELECT SUM(amount) AS amount FROM shares WHERE user_id = ? AND symbol = ?",
             id,
             symbol,
         )[0]["amount"]
         stock["price"] = lookup(symbol)["price"]
-    user_cash = db.execute("SELECT cash FROM users WHERE id = ?", id)[0]["cash"]
-    portfolio_value = db.execute(
-        "SELECT SUM(total_value) AS total FROM shares WHERE user_id = ?", id
-    )[0]["total"]
-    total = user_cash + (portfolio_value if portfolio_value else 0)
+        stock["total_value"] = stock["price"] * stock["amount"]
+        total += stock["total_value"]
     return render_template(
         "index.html", user_cash=user_cash, total=total, stocks=stocks
     )
