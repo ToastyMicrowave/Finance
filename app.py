@@ -41,24 +41,21 @@ def index():
         "SELECT symbol FROM shares WHERE user_id = ? GROUP BY symbol HAVING SUM(amount) > 0",
         id,
     )
+    user_cash = db.execute("SELECT cash FROM users WHERE id = ?", id)[0]["cash"]
+    total = user_cash
     for stock in stocks:
         symbol = stock["symbol"]
-        stock["total_value"] = db.execute(
-            "SELECT SUM(total_value) AS total_value FROM shares WHERE user_id = ? AND symbol = ?",
-            id,
-            symbol,
-        )[0]["total_value"]
         stock["amount"] = db.execute(
             "SELECT SUM(amount) AS amount FROM shares WHERE user_id = ? AND symbol = ?",
             id,
             symbol,
         )[0]["amount"]
-        stock["price"] = lookup(symbol)["price"]
-    user_cash = db.execute("SELECT cash FROM users WHERE id = ?", id)[0]["cash"]
-    portfolio_value = db.execute(
-        "SELECT SUM(total_value) AS total FROM shares WHERE user_id = ?", id
-    )[0]["total"]
-    total = user_cash + (portfolio_value if portfolio_value else 0)
+        symbol_data = lookup(symbol)
+        if not symbol_data:
+            return apology("Could not get current prices, try again later", 503)
+        stock["price"] = symbol_data["price"]
+        stock["total_value"] = stock["price"] * stock["amount"]
+        total += stock["total_value"]
     return render_template(
         "index.html", user_cash=user_cash, total=total, stocks=stocks
     )
@@ -271,14 +268,18 @@ def sell():
         if shares < 1:
             return apology("Number of shares to sell must be greater than 0")
 
-        total_sell_value = lookup(symbol)["price"] * shares
+        symbol_data = lookup(symbol)
+        if not symbol_data:
+            return apology("Could not get current price, try again later", 503)
+
+        total_sell_value = symbol_data["price"] * shares
         time_now = datetime.now().isoformat()
         db.execute(
             "INSERT INTO shares VALUES(?)",
             [
                 session["user_id"],
                 symbol,
-                lookup(symbol)["price"],
+                symbol_data["price"],
                 time_now,
                 -shares,
                 -total_sell_value,
